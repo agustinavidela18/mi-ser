@@ -243,7 +243,7 @@ input[type=text],input[type=number],.nm,.avr input[type=date],.cdates input,.pde
 <div id="v-dev" hidden></div>
 <div id="v-gui" hidden></div>
 <div id="v-hor" hidden></div>
-<div class="checker" style="margin-top:22px"></div><div class="foot">Los datos se guardan en este dispositivo.<br>
+<div class="checker" style="margin-top:22px"></div><div class="foot"><span id="sync">Los datos se guardan en este dispositivo.</span><br>
 <button onclick="exp()">⬇ Descargar respaldo</button> · <button onclick="$('imf').click()">⬆ Cargar respaldo</button> <span class="pOnly">· <button onclick="delMonth()">Eliminar este mes</button> · <button onclick="reset()">Restablecer datos</button></span></div>
 </div>
 <input type="file" id="imf" accept=".json,application/json" hidden onchange="imp(this)">
@@ -284,7 +284,7 @@ fix();
 let ref=null,tmr=null,tt=null;
 const st=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
 function save(quiet){let ok=true;try{localStorage.setItem('mis33',JSON.stringify(S))}catch(e){ok=false}
-if(ref){clearTimeout(tmr);tmr=setTimeout(()=>{tmr=null;ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},600)}
+fbQ();if(ref){clearTimeout(tmr);tmr=setTimeout(()=>{tmr=null;ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},600)}
 if(!quiet||!ok)toast(ok?'Guardado ✓':'⚠ No se pudo guardar: falta espacio');return ok}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1500)}
 const $=s=>document.getElementById(s);
@@ -473,7 +473,11 @@ if(anim){const e=$('home');e.classList.remove('anim');void e.offsetWidth;e.class
 function avSel(k){S.av.cur=k;save(1);drawAV(true)}
 function avCv(c){S.av.cv=c;save(1);drawAV()}
 function avMeta(v){S.av.meta=Math.max(0,+v||0);save();drawAV()}
-function avUpd(i,k,v){const x=S.av.items.find(a=>a.id===i);if(!x)return;x[k]=(k==='brl'||k==='usd')?(+v||0):(k==='cob'||k==='nf')?!!v:v;save();drawAV()}
+function avUpd(i,k,v){const x=S.av.items.find(a=>a.id===i);if(!x)return;x[k]=(k==='brl'||k==='usd')?(+v||0):(k==='cob'||k==='nf')?!!v:v;
+if(k==='brl')x.auto=false;if(k==='usd'&&(!x.brl||x.auto)&&avFx()){x.brl=Math.round(x.usd*avFx()*100)/100;x.auto=!!x.usd;if(x.usd)toast('US$ '+x.usd+' = '+br(x.brl)+' (cotización '+String(avFx()).replace('.',',')+')')}save(1);drawAV()}
+const avFx=()=>+S.av.fx||0;
+function avSetFx(v){S.av.fx=Math.max(0,+String(v).replace(',','.')||0);save();drawAV()}
+async function avGetFx(){toast('Buscando cotización…');try{const r=await fetch('https://open.er-api.com/v6/latest/USD'),d=await r.json(),b=d&&d.rates&&d.rates.BRL;if(!b)throw 0;S.av.fx=Math.round(b*100)/100;save(1);drawAV();toast('Cotización de hoy: US$ 1 = R$ '+String(S.av.fx).replace('.',','))}catch(e){toast('No se pudo obtener la cotización: cargala a mano')}}
 function avDel(i){const x=S.av.items.find(a=>a.id===i);if(!x||!confirm('¿Eliminar el ingreso'+(x.cli?' de '+x.cli:'')+' del '+x.fecha+'?'))return;S.av.items=S.av.items.filter(a=>a.id!==i);save();drawAV()}
 function avAdd(){const t=td(),c=S.av.cur,f=c!=='all'&&c!==ym(t)?c+'-01':t;S.av.items.push({id:id(),fecha:f,cli:'',serv:'Asesoría formulación',plat:'Upwork',num:'',brl:0,usd:0,cob:false,nf:false});if(c!=='all')S.av.cur=ym(f);save();drawAV();
 const r=document.querySelectorAll('#av .avr:not(.avh)');const last=[...r].find(e=>e.dataset.n===S.av.items[S.av.items.length-1].id);if(last){last.scrollIntoView({block:'center',behavior:'smooth'});last.querySelector('.c-c').focus()}}
@@ -492,11 +496,11 @@ h+=`<div class="kpis">${kk('Generado'+(isAll?'':' en '+yl(A.cur)),tb,'b','var(--
 // meta
 let mb;if(!meta)mb=`<div class="vempty" style="padding:14px">Definí tu meta mensual para ver el avance.</div>`;
 else if(isAll){const hits=rng.filter(m=>sm(all.filter(x=>ym(x.fecha)===m),'brl')>=meta).length,p=tb/(meta*nM)*100;
-mb=`<div class="mbar"><span style="width:${Math.min(100,p)}%"></span></div><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:600"><span>${pc(p)} de la meta acumulada (${br(meta*nM)} en ${nM} meses)</span><span>Meses que llegaron a la meta: ${hits} de ${nM}</span></div>`}
+mb=`<div class="mbar"><span style="width:${Math.min(100,p)}%"></span></div><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:600"><span>Llevás ${br(tb)} de ${br(meta*nM)} (${pc(p)}): la meta de ${nM} meses × ${br(meta)}${tb<meta*nM?' · faltan '+br(meta*nM-tb):''}</span><span>Meses que llegaron a la meta: ${hits} de ${nM}</span></div>`}
 else{const p=tb/meta*100,dias=tb/(meta/30),fal=meta-tb,isCur=A.cur===ym(td()),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=dim-now.getDate()+1;
 mb=`<div class="mbar"><span style="width:${Math.min(100,p)}%"></span></div><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:600"><span>${pc(p)} de ${br(meta)}</span><span>Días cubiertos: ${dias.toFixed(1).replace('.',',')} de 30</span></div>
 <div style="margin-top:8px;color:var(--mut)">${fal>0?`Faltan <b style="color:var(--ink)">${br(fal)}</b>`+(isCur?` · necesitás <b style="color:var(--ink)">${br(fal/left)} por día</b> en los ${left} días que quedan del mes`:''):`¡Meta superada por ${br(-fal)}! 🎉`}</div>`}
-h+=cd('av_meta','🎯 Meta mensual',`<label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mut)">Meta por mes R$ <input type="number" step="any" style="width:120px" value="${meta||''}" placeholder="0" onchange="avMeta(this.value)"></label>${mb}`,'margin-top:14px');
+h+=cd('av_meta','🎯 Meta mensual',`<label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mut)">Meta por mes R$ <input type="number" step="any" style="width:120px" value="${meta||''}" placeholder="0" onchange="avMeta(this.value)"><span style="margin-left:14px">Cotización US$ 1 = R$</span> <input type="number" step="0.01" style="width:90px" value="${A.fx||''}" placeholder="5,40" onchange="avSetFx(this.value)"><button class="add" style="width:auto;padding:6px 12px" onclick="avGetFx()">Usar la de hoy</button></label><div class="leg" style="margin:4px 0 10px">Cargá un ingreso solo en US$ y el monto en R$ se calcula solo con esta cotización. Si escribís el R$ a mano, se respeta.</div>${mb}`,'margin-top:14px');
 // gráfico mensual
 if(rng.length){const cv=A.cv==='usd'?'usd':'brl',vm=m=>sm(all.filter(x=>ym(x.fecha)===m),cv),vals=rng.map(vm),mx=Math.max(...vals,cv==='brl'?meta:0)*1.12||1,best=vals.indexOf(Math.max(...vals)),fmt=cv==='brl'?br:ud;
 h+=cd('av_ch',`📊 Ingresos por mes <span class="seg2" onclick="event.stopPropagation()"><button class="${cv==='brl'?'on':''}" onclick="avCv('brl')">R$</button><button class="${cv==='usd'?'on':''}" onclick="avCv('usd')">US$</button></span>`,
@@ -656,6 +660,35 @@ const P=[...h.P].reverse();
 o+=cd('h_reg',`🩸 Mis períodos <small>${h.P.length}</small>`,reg+`<div class="hrl">${P.map((p,j)=>{const m=moonAt(p.d),nxp=P[j-1],len=nxp?dif(p.d,nxp.d):null;return `<div class="hr"><input type="date" max="${t}" value="${p.d}" onchange="hpUpd('${p.id}','d',this.value)"><label><input type="number" min="1" max="12" value="${p.dur||''}" onchange="hpUpd('${p.id}','dur',this.value)"> días</label><span>${m?`<span class="mo">${m.em}</span> ${m.n}`:''}</span><small>${len?'ciclo de '+len+' días':'ciclo actual'}</small><button class="x" title="Borrar" onclick="hpDel('${p.id}')">×</button></div>`}).join('')}</div>`)+`</div>`+disc;
 $('v-hor').innerHTML=o;anJ('v-hor',anim)}
 
+// ---- sincronización en la nube (Firebase, con tu cuenta de Google)
+const FBC={apiKey:"AIzaSyA4GOJ1fiHnFiFw_PVp2geCNKG5yUup3PI",authDomain:"mi-ser-ab15d.firebaseapp.com",projectId:"mi-ser-ab15d",storageBucket:"mi-ser-ab15d.firebasestorage.app",messagingSenderId:"897443303148",appId:"1:897443303148:web:cd58fc8172202c75fedfc9"};
+let fb=null,fbU=null,fbT=null,fbLast='',fbUnsub=null,fbMsg='';
+const DEV=localStorage.getItem('mis33dev')||(()=>{const d='d'+Math.random().toString(36).slice(2);try{localStorage.setItem('mis33dev',d)}catch(e){}return d})();
+const fbCfg=()=>FBC||(()=>{try{return JSON.parse(localStorage.getItem('mis33fb'))}catch(e){return null}})();
+const hs=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return s.length+'-'+h};
+const ldS=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+function drawSync(m){if(m!==undefined)fbMsg=m;const e=$('sync');if(!e)return;const c=fbCfg();
+e.innerHTML=!c?`Los datos se guardan en este dispositivo. <button onclick="fbSetup()">☁️ Activar sincronización</button>`:!fbU?`Los datos se guardan en este dispositivo. <button onclick="fbIn()">☁️ Entrar con Google para sincronizar</button>`:`☁️ Sincronizado con ${esc(fbU.email||'tu cuenta')} · <button onclick="fbOut()">Salir</button>`;
+if(fbMsg)e.innerHTML+=`<br><small>${esc(fbMsg)}</small>`}
+function fbSetup(){const t=prompt('Pegá acá la configuración de Firebase (el bloque firebaseConfig = { ... }):');if(!t)return;const g=k=>(t.match(new RegExp(k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'))||[])[1],c={apiKey:g('apiKey'),authDomain:g('authDomain'),projectId:g('projectId'),appId:g('appId'),storageBucket:g('storageBucket'),messagingSenderId:g('messagingSenderId')};
+if(!c.apiKey||!c.projectId||!c.authDomain)return alert('No encontré apiKey, authDomain y projectId en lo que pegaste. Copiá el bloque completo de firebaseConfig.');Object.keys(c).forEach(k=>c[k]||delete c[k]);try{localStorage.setItem('mis33fb',JSON.stringify(c))}catch(e){}fbInit().then(fbIn)}
+async function fbInit(){const c=fbCfg();if(!c||fb)return drawSync();drawSync('Conectando con la nube…');const V='https://www.gstatic.com/firebasejs/10.12.2/';
+try{if(!window.firebase||!firebase.auth){await ldS(V+'firebase-app-compat.js');await ldS(V+'firebase-auth-compat.js');await ldS(V+'firebase-firestore-compat.js')}firebase.initializeApp(c);fb=firebase.firestore()}catch(e){drawSync('No se pudo conectar con la nube. Revisá tu internet y recargá la página.');return}
+await new Promise(ok=>{let first=true;firebase.auth().onAuthStateChanged(u=>{fbU=u;if(u)fbStart().catch(er=>drawSync('⚠ No se pudo sincronizar: '+(er.code||er.message)));else{fbStop();drawSync('')}if(first){first=false;ok()}})})}
+async function fbIn(){if(!fb)await fbInit();if(!fb)return;const P=new firebase.auth.GoogleAuthProvider();try{await firebase.auth().signInWithPopup(P)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))return firebase.auth().signInWithRedirect(P);if(!/popup-closed|cancelled-popup/.test(e.code||''))alert('No se pudo entrar: '+(e.code||e.message))}}
+function fbOut(){if(!confirm('¿Salir de la sincronización? Tus datos quedan en este dispositivo y en la nube.'))return;firebase.auth().signOut()}
+function fbStop(){if(fbUnsub)fbUnsub();fbUnsub=null;clearTimeout(fbT);fbT=null}
+const fbDoc=()=>fb.collection('users').doc(fbU.uid);
+async function fbPull(m){const n=+m.n||0,P=await Promise.all([...Array(n)].map((_,i)=>fbDoc().collection('parts').doc(''+i).get()));if(P.some(p=>!p.exists||p.data().v!==m.v))return null;const j=P.map(p=>p.data().s).join('');return hs(j)===m.h?j:null}
+async function fbPush(){if(!fbU)return;const j=JSON.stringify(S),h=hs(j);if(h===fbLast)return;const v=Date.now()+DEV,CH=400000,n=Math.max(1,Math.ceil(j.length/CH)),b=fb.batch();
+for(let i=0;i<n;i++)b.set(fbDoc().collection('parts').doc(''+i),{v,s:j.slice(i*CH,(i+1)*CH)});await b.commit();await fbDoc().set({v,n,h,ts:Date.now(),dev:DEV});fbLast=h;drawSync('Última sincronización: '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}))}
+function fbQ(){if(!fbU)return;clearTimeout(fbT);fbT=setTimeout(()=>{fbT=null;fbPush().catch(e=>drawSync('⚠ Sin conexión: se sincroniza cuando vuelva internet'))},900)}
+function fbAdopt(j){const d=JSON.parse(j);if(!d||!d.months)return;S=d;fix();try{localStorage.setItem('mis33',JSON.stringify(S))}catch(e){}fbLast=hs(j);theme();drawHead();if(vw()!=='home')drawVB();route(true);toast('Actualizado desde la nube ☁️')}
+const locEmpty=()=>!(Object.values(S.months).flat().length+S.av.items.length+S.inv.cats.length+S.hogar.cats.length+S.form.cli.length+S.guias.proj.length+S.hor.per.length+allObj().length+S.vision.length+Object.values(S.shop).flat().length);
+async function fbStart(){fbStop();drawSync('Sincronizando…');const sn=await fbDoc().get(),loc=JSON.stringify(S);
+if(sn.exists){const m=sn.data(),r=await fbPull(m);if(r&&r!==loc){if(locEmpty()||confirm('Ya tenés datos en la nube, guardados el '+new Date(m.ts).toLocaleString('es-AR')+'.\n\nAceptar: usar los datos de la nube en este dispositivo.\nCancelar: reemplazar la nube con los datos de este dispositivo.'))fbAdopt(r);else{fbLast='';await fbPush()}}else if(r)fbLast=hs(r);else await fbPush()}else await fbPush();
+fbUnsub=fbDoc().onSnapshot(async s=>{if(!s.exists||s.metadata.hasPendingWrites)return;const m=s.data();if(m.h===fbLast||m.h===hs(JSON.stringify(S)))return;if(fbT)return;const r=await fbPull(m);if(r&&r!==JSON.stringify(S))fbAdopt(r)},()=>{});drawSync('Todo sincronizado ✓')}
+
 // ---- Inversiones y Nutrición y compras
 const CST=[['ns','Sin empezar'],['ip','En progreso'],['ok','Completa']];
 const urls=t=>(String(t||'').match(/https?:\/\/[^\s|,]+/g)||[]);
@@ -756,6 +789,7 @@ if(!anim&&lastDone!==null&&done>lastDone)setTimeout(party,250);lastDone=done}
 theme();drawHead();route();
 addEventListener('hashchange',route);
 (async()=>{try{const db=window.claude&&await claude.use('db');if(!db)return;ref=db.doc('app/state');ref.onSnapshot(s=>{if(!s.exists){ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{});return}const d=s.data();if(!d||!d.months||tmr)return;if(st(d)!==st(S)){S=d;fix();try{localStorage.setItem('mis33',JSON.stringify(S))}catch(e){}theme();drawHead();route()}},()=>{})}catch(e){}})();
+fbInit();
 </script>
 </body>
 </html>
