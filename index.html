@@ -283,7 +283,7 @@ if(!S.months[S.cur])S.cur=mks()[0]}
 fix();
 let ref=null,tmr=null,tt=null;
 const st=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
-function save(quiet){let ok=true;try{localStorage.setItem('mis33',JSON.stringify(S))}catch(e){ok=false}
+function save(quiet){S._t=Date.now();let ok=true;try{localStorage.setItem('mis33',JSON.stringify(S))}catch(e){ok=false}
 fbQ();if(ref){clearTimeout(tmr);tmr=setTimeout(()=>{tmr=null;ref.set(JSON.parse(JSON.stringify(S))).catch(()=>{})},600)}
 if(!quiet||!ok)toast(ok?'Guardado ✓':'⚠ No se pudo guardar: falta espacio');return ok}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1500)}
@@ -331,8 +331,8 @@ document.querySelectorAll('[data-cnt=fu]').forEach(e=>e.textContent=f(d0-inv));d
 // ---- respaldo
 function exp(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mis33-respaldo-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('Respaldo descargado ✓')}
 function imp(inp){const fl=inp.files[0];inp.value='';if(!fl)return;const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){}
-const PN={av:'Alquimiaverde',inv:'Inversiones',hogar:'Mi hogar',shop:'Nutrición y compras',form:'Desarrollo de formulaciones',guias:'Guías de formulación',hor:'Mi ciclo hormonal'},PK=d&&!d.months?Object.keys(PN).filter(k=>d[k]&&typeof d[k]==='object'):[];
-if(PK.length){if(!confirm('Este archivo tiene datos de: '+PK.map(k=>PN[k]).join(', ')+'. ¿Reemplazarlos en este dispositivo? El resto de tus datos no se toca.'))return;PK.forEach(k=>S[k]=d[k]);fix();save();nav({av:'#alquimia',inv:'#inversiones',hogar:'#hogar',shop:'#compras',form:'#formulas',guias:'#guias',hor:'#hormonal'}[PK[0]]);route();return}
+const PN={fin:'Inteligencia financiera (meses, activos y objetivos)',av:'Alquimiaverde',inv:'Inversiones',hogar:'Mi hogar',shop:'Nutrición y compras',form:'Desarrollo de formulaciones',guias:'Guías de formulación',hor:'Mi ciclo hormonal'},PK=d&&!d.months?Object.keys(PN).filter(k=>d[k]&&typeof d[k]==='object'):[];
+if(PK.length){if(!confirm('Este archivo tiene datos de: '+PK.map(k=>PN[k]).join(', ')+'. ¿Reemplazarlos en este dispositivo? El resto de tus datos no se toca.'))return;PK.forEach(k=>{if(k==='fin'){['tdc','cur','months','assets','goals','notes','split','step'].forEach(q=>{if(d.fin[q]!==undefined)S[q]=d.fin[q]})}else S[k]=d[k]});fix();save();nav({fin:'#personal',av:'#alquimia',inv:'#inversiones',hogar:'#hogar',shop:'#compras',form:'#formulas',guias:'#guias',hor:'#hormonal'}[PK[0]]);route();return}
 if(!d||!d.months||typeof d.months!=='object')return alert('El archivo no es un respaldo válido de Mis 33.');
 if(!confirm('¿Reemplazar los datos de este dispositivo por los del respaldo?'))return;S=d;fix();save();theme();drawHead();drawVB();route()};r.readAsText(fl)}
 // ---- efectos
@@ -680,14 +680,34 @@ function fbOut(){if(!confirm('¿Salir de la sincronización? Tus datos quedan en
 function fbStop(){if(fbUnsub)fbUnsub();fbUnsub=null;clearTimeout(fbT);fbT=null}
 const fbDoc=()=>fb.collection('users').doc(fbU.uid);
 async function fbPull(m){const n=+m.n||0,P=await Promise.all([...Array(n)].map((_,i)=>fbDoc().collection('parts').doc(''+i).get()));if(P.some(p=>!p.exists||p.data().v!==m.v))return null;const j=P.map(p=>p.data().s).join('');return hs(j)===m.h?j:null}
+let fbBase=null;try{fbBase=localStorage.getItem('mis33base')}catch(e){}
+const setBase=j=>{fbBase=j;try{localStorage.setItem('mis33base',j)}catch(e){}};
 async function fbPush(){if(!fbU)return;const j=JSON.stringify(S),h=hs(j);if(h===fbLast)return;const v=Date.now()+DEV,CH=400000,n=Math.max(1,Math.ceil(j.length/CH)),b=fb.batch();
-for(let i=0;i<n;i++)b.set(fbDoc().collection('parts').doc(''+i),{v,s:j.slice(i*CH,(i+1)*CH)});await b.commit();await fbDoc().set({v,n,h,ts:Date.now(),dev:DEV});fbLast=h;drawSync('Última sincronización: '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}))}
+for(let i=0;i<n;i++)b.set(fbDoc().collection('parts').doc(''+i),{v,s:j.slice(i*CH,(i+1)*CH)});await b.commit();await fbDoc().set({v,n,h,ts:S._t||Date.now(),dev:DEV});fbLast=h;setBase(j);drawSync('Última sincronización: '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}))}
 function fbQ(){if(!fbU)return;clearTimeout(fbT);fbT=setTimeout(()=>{fbT=null;fbPush().catch(e=>drawSync('⚠ Sin conexión: se sincroniza cuando vuelva internet'))},900)}
-function fbAdopt(j){const d=JSON.parse(j);if(!d||!d.months)return;S=d;fix();try{localStorage.setItem('mis33',JSON.stringify(S))}catch(e){}fbLast=hs(j);theme();drawHead();if(vw()!=='home')drawVB();route(true);toast('Actualizado desde la nube ☁️')}
+// combina los cambios de los dos lados (este dispositivo y la nube) sin perder ninguno
+function m3(b,l,r){const J=JSON.stringify;if(J(l)===J(r))return l;if(J(l)===J(b))return r;if(J(r)===J(b))return l;const ob=x=>x&&typeof x==='object'&&!Array.isArray(x);
+if(ob(l)&&ob(r)){const B=ob(b)?b:{},o={};for(const k of new Set([...Object.keys(l),...Object.keys(r)])){const iL=k in l,iR=k in r,iB=k in B;if(iL&&iR)o[k]=m3(B[k],l[k],r[k]);else if(iL){if(!iB||J(B[k])!==J(l[k]))o[k]=l[k]}else if(!iB||J(B[k])!==J(r[k]))o[k]=r[k]}return o}
+const ida=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&x.id!=null);
+if(ida(l)&&ida(r)){const B=ida(b)?b:[],bm=new Map(B.map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),o=[];
+for(const i of [...l.map(x=>x.id),...r.filter(x=>!lm.has(x.id)).map(x=>x.id)]){const L=lm.get(i),R=rm.get(i),X=bm.get(i);if(L&&R)o.push(m3(X,L,R));else if(L){if(!X||J(X)!==J(L))o.push(L)}else if(!X||J(X)!==J(R))o.push(R)}return o}
+return l}
+let fbPend=null;
+const editing=()=>{const e=document.activeElement;return e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&e.type!=='checkbox'&&e.type!=='file'};
+function fbShow(msg){try{localStorage.setItem('mis33',JSON.stringify(S))}catch(e){}theme();drawHead();drawVB();route();if(msg)toast(msg)}
+function fbRemote(r,ts){if(editing()){fbPend=[r,ts];return}fbPend=null;const loc=JSON.stringify(S);if(r===loc){fbLast=hs(r);setBase(r);return}
+let d;try{d=JSON.parse(r)}catch(e){return}if(!d||!d.months)return;
+if(loc===fbBase||locEmpty()){S=d;fix();fbLast=hs(r);setBase(r);fbShow('Actualizado desde la nube ☁️');return}
+if(!fbBase){if((+ts||0)>=(+S._t||0)){S=d;fix();fbLast=hs(r);setBase(r);fbShow('Actualizado desde la nube ☁️')}else{fbLast='';fbPush().catch(()=>{})}return}
+const t=Math.max(+S._t||0,+d._t||0);S=m3(JSON.parse(fbBase),JSON.parse(loc),d);S._t=t;fix();setBase(r);fbLast='';fbShow('Cambios combinados con la nube ☁️');fbPush().catch(()=>{})}
+function fbAdopt(j){fbRemote(j,Infinity)}
+setInterval(()=>{if(fbPend&&!editing())fbRemote(...fbPend)},400);
+function fbFlush(){if(editing())document.activeElement.blur();if(fbT&&fbU){clearTimeout(fbT);fbT=null;fbPush().catch(()=>{})}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')fbFlush()});addEventListener('pagehide',fbFlush);
 const locEmpty=()=>!(Object.values(S.months).flat().length+S.av.items.length+S.inv.cats.length+S.hogar.cats.length+S.form.cli.length+S.guias.proj.length+S.hor.per.length+allObj().length+S.vision.length+Object.values(S.shop).flat().length);
-async function fbStart(){fbStop();drawSync('Sincronizando…');const sn=await fbDoc().get(),loc=JSON.stringify(S);
-if(sn.exists){const m=sn.data(),r=await fbPull(m);if(r&&r!==loc){if(locEmpty()||confirm('Ya tenés datos en la nube, guardados el '+new Date(m.ts).toLocaleString('es-AR')+'.\n\nAceptar: usar los datos de la nube en este dispositivo.\nCancelar: reemplazar la nube con los datos de este dispositivo.'))fbAdopt(r);else{fbLast='';await fbPush()}}else if(r)fbLast=hs(r);else await fbPush()}else await fbPush();
-fbUnsub=fbDoc().onSnapshot(async s=>{if(!s.exists||s.metadata.hasPendingWrites)return;const m=s.data();if(m.h===fbLast||m.h===hs(JSON.stringify(S)))return;if(fbT)return;const r=await fbPull(m);if(r&&r!==JSON.stringify(S))fbAdopt(r)},()=>{});drawSync('Todo sincronizado ✓')}
+async function fbStart(){fbStop();drawSync('Sincronizando…');const sn=await fbDoc().get();
+if(sn.exists){const m=sn.data(),r=await fbPull(m);if(r)fbRemote(r,m.ts);else await fbPush()}else await fbPush();
+fbUnsub=fbDoc().onSnapshot(async s=>{if(!s.exists||s.metadata.hasPendingWrites)return;const m=s.data();if(m.h===fbLast)return;const r=await fbPull(m);if(r)fbRemote(r,m.ts)},()=>{});drawSync('Todo sincronizado ✓')}
 
 // ---- Inversiones y Nutrición y compras
 const CST=[['ns','Sin empezar'],['ip','En progreso'],['ok','Completa']];
