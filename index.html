@@ -218,6 +218,9 @@ input[type=text],input[type=number],.nm,.avr input[type=date],.cdates input,.pde
 .hpat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.hpat>div{border-top:4px solid var(--c);padding-top:6px;display:grid;gap:3px;align-content:start}.hpat b{font:600 16px var(--display)}.hpat span{font-size:14px}.hpat small{color:var(--mut)}
 .hrl{margin-top:10px}.hr{display:grid;grid-template-columns:150px 90px 1fr auto 22px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.hr label input{width:48px}.hr small{color:var(--mut)}
 @media(max-width:560px){.hr{grid-template-columns:1fr 90px 22px}.hr>span{grid-column:1/2}.hr>small{grid-column:2/4}.hr .x{grid-column:3;grid-row:1}}
+.qm{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.qm summary{cursor:pointer;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px;list-style:none}.qm summary::-webkit-details-marker{display:none}.qm summary::before{content:'▸';color:var(--c);transition:transform .2s}.qm[open] summary::before{transform:rotate(90deg)}
+.qm summary b{font-family:var(--display);font-size:14px}.qm summary span{color:var(--mut);font-size:12px}.qm summary em{margin-left:auto;font-style:normal;font:600 12px var(--display);color:var(--c)}.qm summary i{font:600 10px var(--display);letter-spacing:.14em;text-transform:uppercase;font-style:normal;background:var(--c);color:#fff;padding:1px 6px}
+.qm .mt{grid-template-columns:26px 1fr 20px}.mt .tsb{padding:4px 0;font-size:19px}.mt.s-ip .nm{font-weight:600;border-color:var(--c)}
 </style>
 </head>
 <body>
@@ -277,7 +280,7 @@ if((S.vbv||0)<4){[['Mi hogar','https://www.pinterest.com/agustinavidela1/hogar/'
 if(!S.boards.some(b=>b.id===S.bsel))S.bsel=S.boards[0]&&S.boards[0].id;if((S.vbv||0)<4){S.vbv=4;S.vision=S.vision.filter(x=>!/pin\.it\/(2uSnDUCnB|3zQxF65WH)/.test(x.url||''))}
 if(!S.av)S.av={meta:0,cur:'all',cv:'brl',items:[]};delete S.space;if(!S.inv)S.inv={f:'all',cats:[]};if(!S.hogar)S.hogar={f:'all',cats:[]};if(!S.shop)S.shop={};if(!S.form)S.form={f:'all',cli:[]};if(!S.guias)S.guias={f:'all',proj:[]};if(!S.hor)S.hor={per:[],log:{},L:28,P:5};
 if(!S.pil)S.pil={};for(const k of ['ciclo','concretar','cocrear','fluir'])if(!S.pil[k])S.pil[k]={d:'',o:[]};
-if(!S.cycle)S.cycle={start:'',end:'',q:['','','','']};
+if(!S.cycle)S.cycle={start:'',end:'',q:['','','','']};if(!S.cycle.mo)S.cycle.mo={};for(const k in S.pil)S.pil[k].o.forEach(o=>{if(!o.st)o.st=o.ok?'ok':'ns';o.m.forEach(m=>{if(!m.st)m.st=m.ok?'ok':'ns'})});
 if(!TH[S.theme])S.theme='alquimia';if(!S.mode)S.mode='auto';if(!S.fold)S.fold={};
 if(!S.months[S.cur])S.cur=mks()[0]}
 fix();
@@ -389,9 +392,25 @@ if(!(e>s))return cd('ciclo','🌀 Mi ciclo 33',`<div class="vempty">${c.start&&c
 const tot=Math.round((e-s)/MS),el=Math.min(Math.max((now-s)/MS,0),tot),p=el/tot*100,day=Math.min(tot,Math.floor(el)+1),left=Math.max(0,Math.ceil((e-now)/MS)),R=56,CI=2*Math.PI*R;
 const qd=i=>i>=4?e:new Date(s.getFullYear(),s.getMonth()+3*i,s.getDate());
 const qs=[0,1,2,3].map(i=>{const a=qd(i),b=qd(i+1),qt=b-a,qp=Math.min(Math.max(now-a,0),qt)/qt*100,col=P[[0,1,2,3][i]],cur=qp>0&&qp<100;
-return `<div class="q ${cur?'cur':''}" style="--c:${col}"><div class="qh"><b>Trimestre ${i+1}</b><span>${qp>=100?'Completo ✓':cur?'En curso · '+pc(qp):'Por venir'}</span></div><div class="qd">${fd(a)} → ${fd(b)}</div><div class="bar"><span style="width:${qp}%;background:${col}"></span></div><textarea class="qi" placeholder="Intención de este trimestre…" oninput="S.cycle.q[${i}]=this.value;save(1)">${esc(c.q[i]||'')}</textarea>${qObj(i)}</div>`}).join('');
+return `<div class="q ${cur?'cur':''}" style="--c:${col}"><div class="qh"><b>Trimestre ${i+1}</b><span>${qp>=100?'Completo ✓':cur?'En curso · '+pc(qp):'Por venir'}</span></div><div class="qd">${fd(a)} → ${fd(b)}</div><div class="bar"><span style="width:${qp}%;background:${col}"></span></div><textarea class="qi" placeholder="Intención de este trimestre…" oninput="S.cycle.q[${i}]=this.value;save(1)">${esc(c.q[i]||'')}</textarea>${qObj(i)}${[0,1,2].map(j=>moHTML(3*i+j,s,e,col)).join('')}</div>`}).join('');
 const ring=`<svg class="cring" viewBox="0 0 140 140"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--h1)"/><stop offset=".55" style="stop-color:var(--h2)"/><stop offset="1" style="stop-color:var(--h3)"/></linearGradient></defs><circle cx="70" cy="70" r="${R}" fill="none" style="stroke:var(--line)" stroke-width="14"/><circle class="cprog" cx="70" cy="70" r="${R}" fill="none" stroke="url(#cg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${CI*p/100} ${CI}" transform="rotate(-90 70 70)"/><text x="70" y="70" text-anchor="middle" font-size="24" font-weight="800" style="fill:var(--ink)" data-cnt="cyc" data-v="${p}" data-fm="p">${pc(p)}</text><text x="70" y="90" text-anchor="middle" font-size="11" style="fill:var(--mut)">del ciclo</text></svg>`;
 return cd('ciclo','🌀 Mi ciclo 33',`<div class="cyc">${ring}<div><div class="big" style="font-size:24px">Día ${day} de ${tot}</div><div style="color:var(--mut)">${left?'Faltan <b style="color:var(--ink)">'+left+' días</b> para el '+fd(e):'¡Ciclo completo! 🎂'}</div>${dates}</div></div><div class="qs">${qs}</div>${cycObj()}`,'background:linear-gradient(135deg,color-mix(in srgb,var(--h1) 12%,var(--card)),color-mix(in srgb,var(--h3) 14%,var(--card)))')}
+
+// ---- estados con luna: ○ sin empezar · ◐ en curso · ● cumplido
+const TSC={ns:'Sin empezar',ip:'En curso',ok:'Cumplido'},NXS={ns:'ip',ip:'ok',ok:'ns'};
+function pCyc(p,i,j,el){const o=fo(p,i);if(!o)return;const x=j?o.m.find(m=>m.id===j):o;if(!x)return;x.st=NXS[x.st||'ns'];x.ok=x.st==='ok';if(x.ok)burst(el);
+const dn=oProg(o)>=100&&(o.m.length||o.ok);save(1);toast(TSC[x.st]);drawHome();if(dn&&x.ok&&j)party()}
+// objetivos por mes del ciclo (3 por trimestre)
+const moL=k=>S.cycle.mo[k]||(S.cycle.mo[k]=[]);
+function moAdd(k){const x={id:id(),t:'',st:'ns'};moL(k).push(x);S.fold['mo'+k]=1;save(1);drawHome();const e=document.querySelector(`[data-mo="${x.id}"] .nm`);if(e)e.focus()}
+function moUpd(k,i,v){const x=moL(k).find(a=>a.id===i);if(!x)return;x.t=v;save();drawHome()}
+function moCyc(k,i,el){const x=moL(k).find(a=>a.id===i);if(!x)return;x.st=NXS[x.st||'ns'];if(x.st==='ok')burst(el);save(1);toast(TSC[x.st]);drawHome()}
+function moDel(k,i){S.cycle.mo[k]=moL(k).filter(a=>a.id!==i);save();drawHome()}
+function moHTML(k,s,e,col){const a=new Date(s.getFullYear(),s.getMonth()+k,s.getDate()),b=k>=11?e:new Date(s.getFullYear(),s.getMonth()+k+1,s.getDate()),now=new Date(),cur=now>=a&&now<b,L=S.cycle.mo[k]||[],d=L.filter(x=>x.st==='ok').length,f=S.fold['mo'+k],op=f?f>0:cur;
+const fm=x=>x.toLocaleDateString('es-AR',{day:'numeric',month:'short'});
+return `<details class="qm ${cur?'cur':''}" ${op?'open':''} ontoggle="S.fold['mo${k}']=this.open?1:-1"><summary><b>Mes ${k+1}</b> <span>${fm(a)} → ${fm(b)}</span>${L.length?`<em>${d}/${L.length}</em>`:''}${cur?'<i>Ahora</i>':''}</summary>`+
+L.map(x=>`<div class="mt ${x.st==='ok'?'ok':''} s-${x.st}" data-mo="${x.id}" style="--c:${col}"><button class="tsb" title="${TSC[x.st]}: tocá para cambiar" onclick="moCyc(${k},'${x.id}',this)">${TS[x.st]}</button>${ta(x.t,`moUpd(${k},'${x.id}',this.value)`,'Objetivo del mes…')}<button class="x" style="font-size:15px" title="Quitar" onclick="moDel(${k},'${x.id}')">×</button></div>`).join('')+
+`<button class="add sm" onclick="moAdd(${k})">+ Objetivo del mes</button></details>`}
 // ---- calendario lunar (fases principales: Meeus, Astronomical Algorithms, cap. 49)
 function truephase(k,ph){const r=Math.PI/180,S_=Math.sin,C_=Math.cos;k+=ph;const t=k/1236.85,t2=t*t,t3=t2*t;
 let pt=2415020.75933+29.53058868*k+0.0001178*t2-0.000000155*t3+0.00033*S_(r*(166.56+132.87*t-0.009173*t2));
@@ -457,8 +476,8 @@ function pDelM(p,i,j){const o=fo(p,i);if(!o)return;o.m=o.m.filter(x=>x.id!==j);s
 const ta=(v,ch,ph,cls='')=>`<textarea class="nm ${cls}" rows="1" placeholder="${ph}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onchange="${ch}">${esc(v||'')}</textarea>`;
 function objHTML(k,o,c,sq){const op=oProg(o),dn=op>=100&&(o.m.length||o.ok);return `<div class="obj ${dn?'done':''}" data-o="${o.id}" style="--c:${c}"><div class="oh">${ta(o.t,`pUpdO('${k}','${o.id}','t',this.value)`,'Objetivo…')}${sq?`<select title="Trimestre" onchange="pUpdO('${k}','${o.id}','q',this.value)"><option value="">—</option>${[1,2,3,4].map(q=>`<option value="${q}" ${+o.q===q?'selected':''}>T${q}</option>`).join('')}</select>`:''}<button class="x" title="Eliminar objetivo" onclick="pDelO('${k}','${o.id}')">×</button></div>`+
 (o.m.length?`<div class="ostat"><span>${o.m.filter(x=>x.ok).length} de ${o.m.length} metas</span><span>${dn?'¡Cumplido! 🎉':pc(op)}</span></div><div class="bar" style="height:8px"><span style="width:${op}%;background:${c}"></span></div>`
-:`<label class="ostat" style="justify-content:flex-start;gap:6px;cursor:pointer"><input type="checkbox" ${o.ok?'checked':''} style="margin:0;accent-color:${c}" onchange="if(this.checked)burst(this);pUpdO('${k}','${o.id}','ok',this.checked)"> Marcar como cumplido (o agregá metas para medir el avance)</label>`)+
-o.m.map(m=>`<div class="mt ${m.ok?'ok':''}" data-m="${m.id}"><input type="checkbox" ${m.ok?'checked':''} onchange="if(this.checked)burst(this);pUpdM('${k}','${o.id}','${m.id}','ok',this.checked)">${ta(m.t,`pUpdM('${k}','${o.id}','${m.id}','t',this.value)`,'Meta…')}<button class="x" style="font-size:15px" title="Quitar meta" onclick="pDelM('${k}','${o.id}','${m.id}')">×</button></div>`).join('')+
+:`<div class="ostat" style="justify-content:flex-start;gap:8px;align-items:center"><button class="tsb" title="Tocá para cambiar el estado" onclick="pCyc('${k}','${o.id}','',this)">${TS[o.st||'ns']}</button> ${TSC[o.st||'ns']} · tocá el círculo (o agregá metas para medir el avance)</div>`)+
+o.m.map(m=>`<div class="mt ${m.ok?'ok':''} s-${m.st||'ns'}" data-m="${m.id}"><button class="tsb" title="${TSC[m.st||'ns']}: tocá para cambiar" onclick="pCyc('${k}','${o.id}','${m.id}',this)">${TS[m.st||'ns']}</button>${ta(m.t,`pUpdM('${k}','${o.id}','${m.id}','t',this.value)`,'Meta…')}<button class="x" style="font-size:15px" title="Quitar meta" onclick="pDelM('${k}','${o.id}','${m.id}')">×</button></div>`).join('')+
 `<button class="add sm" onclick="pAddM('${k}','${o.id}')">+ Meta</button></div>`}
 function drawHome(anim){const ta=(v,ch,ph,cls='')=>`<textarea class="nm ${cls}" rows="1" placeholder="${ph}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onchange="${ch}">${esc(v||'')}</textarea>`;
 let h=`<div class="tiles"><button class="tile" style="background:linear-gradient(135deg,var(--h1),var(--h2) 60%,var(--h3))" onclick="nav('#finanzas')"><span class="ic">💰</span><span><b>Finanzas</b><small>Inteligencia financiera · Alquimiaverde</small></span><span class="go">›</span></button>${horTile()}${empTile()}</div>`;
